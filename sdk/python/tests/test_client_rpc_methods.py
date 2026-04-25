@@ -104,6 +104,32 @@ def test_notifications_are_typed_with_canonical_v2_methods() -> None:
     assert event.payload.turn_id == "turn-1"
 
 
+def test_safety_notifications_are_typed() -> None:
+    from codex_app_server.generated import v2_all
+
+    client = AppServerClient()
+    model_verification = client._coerce_notification(
+        "model/verification",
+        {
+            "threadId": "thread-1",
+            "turnId": "turn-1",
+            "verifications": ["trustedAccessForCyber"],
+        },
+    )
+    guardian_warning = client._coerce_notification(
+        "guardianWarning",
+        {
+            "threadId": "thread-1",
+            "message": "Guardian warning",
+        },
+    )
+
+    assert isinstance(model_verification.payload, v2_all.ModelVerificationNotification)
+    assert model_verification.payload.verifications[0].root == "trustedAccessForCyber"
+    assert isinstance(guardian_warning.payload, v2_all.GuardianWarningNotification)
+    assert guardian_warning.payload.message == "Guardian warning"
+
+
 def test_unknown_notifications_fall_back_to_unknown_payloads() -> None:
     client = AppServerClient()
     event = client._coerce_notification(
